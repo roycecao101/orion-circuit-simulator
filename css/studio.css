@@ -1,0 +1,15 @@
+[hidden]{display:none!important}
+a{text-decoration:none}.push{margin-left:auto}
+header .row{margin-top:18px}nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:16px 20px;max-width:1800px;margin:auto}
+main{display:grid;grid-template-columns:180px minmax(0,1fr) 280px;max-width:1800px;padding:0 20px;gap:14px;margin:0 auto 16px;min-height:65vh}
+aside{padding:16px;background:linear-gradient(180deg,#0f2138ee,#06111fee);border:1px solid var(--line);border-radius:16px;min-width:0}
+h2{font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:#bae6fd;margin:0 0 18px}h3{font-size:1rem}small,label,footer{font-size:.82rem;line-height:1.6;color:var(--muted)}hr{border:0;border-top:1px solid var(--line);margin:22px 0}
+#parts button{display:flex;align-items:center;gap:8px;width:100%;padding:10px 8px;margin-bottom:9px;text-align:left}#parts svg{width:36px;flex-shrink:0;color:var(--cyan)}
+button.active{background:#0e7490;border-color:#22d3ee}
+main>section{position:relative;min-height:520px;overflow:hidden;background-color:#06111f;background-image:radial-gradient(#40617a 1px,transparent 1px);background-size:20px 20px;border:1px solid var(--line);border-radius:16px}
+#board{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none}#zoom{position:absolute;bottom:16px;left:16px}#status{position:absolute;top:16px;left:16px;color:var(--cyan);font:14px monospace;pointer-events:none;background:var(--bg);padding:5px;border-radius:6px}
+#details{overflow-wrap:anywhere}#details input{display:block;width:100%;margin:8px 0}#totals{max-height:48vh;overflow:auto}.metric{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:10px 0;padding:9px;font-size:.8rem}.metric b{margin:0;color:var(--cyan);font-family:monospace}
+footer{padding:12px 20px;max-width:1800px;margin:auto;min-height:50px}svg text{font:16px monospace;paint-order:stroke;stroke:#06111f;stroke-width:5;stroke-linejoin:round}g[data-id]{cursor:grab}circle[data-pin]{cursor:crosshair}circle[data-pin]:hover{fill:#facc15}
+@media(min-width:1500px){main{min-height:72vh}}
+@media(max-width:1000px){main{grid-template-columns:155px minmax(0,1fr)}aside:last-child{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:18px}aside:last-child hr{display:none}}
+@media(max-width:620px){main{display:block;padding:0 10px}main>section{min-height:420px;margin:10px 0}#parts{display:flex;overflow:auto;gap:6px}#parts button{min-width:110px;flex-direction:column;margin:0}aside:first-child h2,aside:first-child small,aside:first-child hr{display:none}aside{padding:10px}aside:last-child{display:block}nav{padding:12px 10px}nav .push{margin-left:0}#totals{max-height:none}}
