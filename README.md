@@ -1,85 +1,93 @@
 # Orion Circuit Simulator
 
-An interactive teaching lab in plain HTML, CSS, and native JavaScript ES modules. No framework, backend, build step, or runtime dependencies.
+Orion is an interactive circuit teaching lab built with HTML, CSS, and JavaScript. It combines a station power grid, an AC workbench, and a schematic editor to make electrical behavior visible through diagrams, measurements, plots, and worked calculations.
 
-## Run locally
+The project uses native browser APIs and ES modules, with no framework, backend, or runtime dependencies.
 
-From this directory, run:
+## Station Power Grid
 
-```sh
-python3 -m http.server 8000
-```
+The station workspace explores DC circuits and the relationship between resistance, voltage, current, and power.
 
-Open <http://localhost:8000>. Serve the files over HTTP; opening `index.html` directly with `file://` will not reliably load ES modules. Stop the server with Ctrl+C.
+- Series and parallel networks with up to six resistive loads.
+- Adjustable source and wire resistance, open and short faults, and overcurrent protection with a latching breaker.
+- An ideal virtual multimeter for node voltages and component currents.
+- Animated conventional current or electron flow, subsystem telemetry, and worked calculations.
+- Scenario presets and mission challenges.
 
-## Features
+Its experimental workbench adds independent circuits for energy storage and electronic devices:
 
-- Series/parallel resistive networks with up to six loads, open/short faults, breaker protection, an ideal virtual multimeter, animated current/electron flow, telemetry, and worked calculations.
-- Station presets and mission challenges.
-- Capacitor and inductor banks (up to six each), series/parallel connections, analytical RC/RL charging and decay, source switching, stepping, and playback through 5τ.
-- Up to six independent workbench cards for rail-limited op-amps, piecewise NPN transistors, and ideal AC transformers, including schematics and plots.
-- Browser Save/Load and JSON import/export, including existing version 2 configurations. Older version 2 saves without energy-lab or workbench settings receive the original defaults. Loading opens the main breaker and resets transient playback; playback position is not persisted. The storage key remains `orion-circuit-v2`.
-- Responsive layouts and scrollable SVG schematics on narrow screens; reduced-motion preferences suppress flow animation.
+- Capacitor and inductor banks with up to six components each, in series or parallel.
+- Analytical RC and RL charging and decay, source switching, stepped time, and playback through five time constants.
+- Up to six experiment cards for operational amplifiers, NPN transistors, and ideal AC transformers, with schematics and plots.
 
-Browser storage is scoped to the origin (including the server port). To transfer an existing save from another origin, export JSON there and import it here. Imports retain the existing 100 KB file limit and configuration validation.
+Storage experiments and device cards operate independently of the station's load network and breaker.
 
-## File responsibilities
+## AC Workbench
 
-| File | Responsibility |
-| --- | --- |
-| `index.html` | Page structure, stylesheet link, and module entry point |
-| `css/styles.css` | Original styles and responsive breakpoints |
-| `js/app.js` | Sole owner of mutable configuration, breaker and transient runtime state; initialization, events, UI updates, presets, challenges, and persistence |
-| `js/components.js` | Component definitions, original defaults/limits, experiment creation, and configuration validation |
-| `js/circuit.js` | Equivalent resistance/capacitance/inductance, RC/RL circuit parameters, and multimeter node potentials |
-| `js/simulator.js` | Pure DC, RC/RL, op-amp, transistor, and transformer calculations |
-| `js/canvas.js` | SVG diagrams, plots, formatting, and flow animation; owns rendering caches and receives live state through an explicit renderer context |
-| `tests/engine.test.js` | Calculation invariants, edge cases, save compatibility, and invalid configurations |
-| `tests/ui-smoke.test.js` | Lightweight DOM harness for initialization, control handlers, rendering/animation wiring, and persistence |
+The AC workspace explores sinusoidal steady-state behavior in RC low-pass filters, RC high-pass filters, and series RLC circuits.
 
-Modules use explicit imports/exports with no circular dependencies. Calculation and validation modules have no DOM dependencies and can be imported directly in Node. Storage component input values are µF and mH; equivalent values and calculation outputs use SI units. RC/RL response time `q` is elapsed time divided by τ.
-
-## Tests
-
-Install Node.js 18 or newer (including npm). No packages need to be installed:
-
-```sh
-npm test
-# or
-node --test
-```
-
-Tests cover equivalent values, power balance, meter nodes, faults and ideal shorts, RC/RL step responses and switching continuity, clipping, all transistor operating regions, transformer ratios, and invalid imports. The DOM harness exercises application wiring without a browser; it does not verify visual layout, native file dialogs, browser storage permissions, or real browser console output.
-
-For browser verification, serve the app and check the console while changing topology, engaging/tripping/resetting the breaker, editing loads and faults, using meter probes, applying presets, and checking challenges. Check flow pause/direction, RC/RL run/step/switch/reset, each device card, Save/Load, and JSON export/import. Inspect desktop and narrow layouts, including sideways scrolling within diagrams.
-
-## Model limits
-
-The original teaching assumptions and limits are retained. Storage experiments and device cards operate independently of the station circuit. RC/RL experiments test one bank at a time, with ideal uncoupled inductors, zero initial energy, and total resistance including source and wire resistance. There is no mixed RLC solver. Op-amps have ideal feedback and rail clipping without bandwidth or current limits. NPN transistors use fixed 0.7 V base-emitter and 0.2 V saturation drops. Transformers are ideal sinusoidal AC models with conserved RMS power and no core or winding losses. Undefined ideal-short quantities remain represented as infinity or NaN and displayed using the original conventions.
+- Adjustable source amplitude, frequency, and phase, plus component values.
+- RMS and peak amplitude settings.
+- Waveform, frequency-response, and phasor displays.
+- Output gain and phase, input impedance, and source-current measurements.
+- Real, reactive, and apparent power, with power factor.
+- Cutoff and resonance exploration supported by worked calculations.
 
 ## Circuit Studio
 
-Open `orion-circuit-studio.html` from the Station Power Grid or AC Workbench navigation. All three workspaces use relative links and run directly on GitHub Pages.
+Studio is a schematic editor for building and analyzing DC networks. It supports resistors, ideal voltage and current sources, switches, junctions, and grounds.
 
-Choose a component in the left palette and click the schematic to place it on a 10-unit grid. Drag components to move them; drag empty space to pan. Click two terminal dots to connect a wire. Wire crossings and coincident symbols do not connect automatically: reuse a terminal or add a junction and explicitly wire to it. Select a component to edit its value, rotate it, delete it, or inspect voltage, signed current, and power. Probe measures the first selected terminal relative to the second. Escape cancels the active tool; R rotates; Delete removes; Ctrl/Cmd+Z undoes and Shift+Ctrl/Cmd+Z redoes. The zoom buttons and Fit control change the view.
+Components sit on a grid and retain their wire connections when moved or rotated. Electrical connectivity follows explicit terminal connections; crossing wires or overlapping symbols do not automatically create a connection.
 
-Studio includes voltage divider, parallel network, balanced Wheatstone bridge, and switched-load examples. DC analysis runs after edits; Solve DC also applies a pending property edit. Resistors, ideal DC voltage/current sources, ideal switches, junctions, and grounds are supported. Wires store terminal IDs, so moving and rotating symbols preserves connections. Component positions do not determine electrical connectivity.
+The editor includes component properties, voltage probes, signed current and power readings, pan and zoom, and undo/redo. Example circuits include a voltage divider, parallel network, balanced Wheatstone bridge, and switched load.
 
-Save/Load uses the separate `orion-studio-v1` browser storage key. Export/Import JSON uses the prototype-compatible `{studio:1, parts, wires}` format, with validation, a 200 KB import limit, and limits of 100 parts and 500 wires. Save is manual. Station and AC save formats and keys are unchanged.
+DC analysis uses modified nodal analysis with pivoted Gaussian elimination. The solver checks Kirchhoff's current law and signed power balance, and reports diagnostics for missing grounds, floating networks, conflicting sources, shorted voltage sources, and singular ideal-source loops.
 
-New modules:
+## Saved configurations
 
-| File | Responsibility |
+The workspaces support manual browser Save/Load and JSON import/export. Browser storage belongs to the current origin, so saved configurations are separate across domains and ports. JSON files provide a way to transfer configurations between origins.
+
+Station saves include load, storage-bank, and device-experiment settings. Existing version 2 configurations remain supported, with defaults supplied for older saves that omit experiment settings. Loading opens the station breaker and resets transient playback; playback position is not saved.
+
+Studio uses a separate save format and storage key. Its JSON format is `{studio: 1, parts, wires}`, with validation and limits of 100 parts, 500 wires, and a 200 KB import file. Station imports have a 100 KB file limit.
+
+## Models and limitations
+
+Orion uses simplified teaching models:
+
+- Station loads form series or parallel resistive networks; Studio handles arbitrary supported DC connections.
+- RC and RL experiments test one storage bank at a time, start with zero stored energy, and include source and wire resistance. Inductors are ideal and uncoupled. These experiments do not model mixed RLC transients.
+- Operational amplifiers use ideal feedback and rail clipping, without bandwidth or output-current limits.
+- NPN transistors use fixed 0.7 V base-emitter and 0.2 V saturation drops.
+- Transformers use an ideal sinusoidal AC model with conserved RMS power and no core or winding losses.
+- The AC Workbench models sinusoidal steady state rather than startup or switching transients.
+- Studio is DC-only. Redundant ideal voltage-source or closed-switch loops have undefined branch currents and are rejected. Extreme component ratios can produce numerical instability, and isolated terminals may have undefined voltages.
+
+## Project structure
+
+| Path | Purpose |
 | --- | --- |
-| `css/studio.css` | Responsive three-panel Studio layout, using the shared Orion stylesheet and theme variables |
-| `js/studio-app.js` | SVG editor, pointer events, inspector, history, navigation tools and persistence |
-| `js/studio-components.js` | Symbols, terminal definitions and example circuits |
-| `js/studio-config.js` | Shared circuit and JSON validation |
+| `index.html` | Station Power Grid and experimental workbench |
+| `orion-ac-workbench.html` | AC workspace, including its calculations and visualizations |
+| `orion-circuit-studio.html` | Circuit Studio page |
+| `css/styles.css` | Shared styling and responsive layouts |
+| `css/studio.css` | Studio layout and editor styling |
+| `js/app.js` | Station state, controls, presets, challenges, and persistence |
+| `js/components.js` | Station component definitions, defaults, limits, and configuration validation |
+| `js/circuit.js` | Equivalent circuit values and multimeter node potentials |
+| `js/simulator.js` | DC, RC/RL, and device calculations |
+| `js/canvas.js` | Station SVG schematics, plots, formatting, and flow animation |
+| `js/studio-app.js` | Schematic editing, history, inspection, and persistence |
+| `js/studio-components.js` | Studio symbols, terminals, and example circuits |
+| `js/studio-config.js` | Studio circuit and JSON validation |
 | `js/studio-topology.js` | Terminal connectivity and ground merging |
-| `js/studio-solver.js` | DOM-independent modified nodal analysis, branch measurements and conservation checks |
-| `tests/studio-solver.test.js` | Analytical circuits, diagnostics, geometry independence and JSON round trips |
-| `tests/studio-ui.test.js` | DOM harness covering editing, rotation, history, wiring, probing, persistence and imports |
+| `js/studio-solver.js` | DC analysis, branch measurements, and conservation checks |
+| `tests/` | Calculation, validation, persistence, and DOM-harness coverage |
 
-The solver uses pivoted Gaussian elimination and checks KCL residuals and signed power balance before returning results. Missing grounds, shorted voltage sources, floating networks, conflicting sources and singular ideal-source loops produce diagnostics instead of substitute values. Singular diagnostics describe possible causes together; they do not uniquely identify every faulty topology. Redundant ideal voltage-source or closed-switch loops have undefined branch currents and are rejected. Voltages on isolated junctions or open switch terminals may be undefined and display as `—`. The solver is DC-only; there are no reactive components or time-domain simulation in Studio. Extreme component ratios can be numerically ill-conditioned and rejected.
+Calculation and validation modules are independent of the DOM. Storage-component inputs use microfarads and millihenries; equivalent values and calculation outputs use SI units. Transient time is expressed relative to the circuit time constant, τ.
 
-Validation in this integration: all automated tests pass. The Studio DOM harness does not verify browser layout, touch input, native file dialogs, download behavior or actual SVG coordinate transforms. Real-browser verification was attempted but the available browser access host was unavailable; desktop/mobile visual and pointer checks remain outstanding.
+## Verification coverage
+
+Automated tests cover circuit equivalences, power balance, meter readings, faults, RC/RL responses and switching continuity, amplifier clipping, transistor operating regions, transformer ratios, and invalid configurations. Studio coverage includes analytical circuits, topology diagnostics, geometry-independent connectivity, and JSON round trips.
+
+DOM harnesses exercise initialization, editing, control handlers, rendering connections, history, probing, and persistence. They do not verify visual layout, touch input, native file dialogs, download behavior, or actual browser SVG coordinate transforms.
