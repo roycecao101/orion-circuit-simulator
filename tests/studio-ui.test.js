@@ -8,11 +8,12 @@ test('Studio editing, wiring, history, probes, persistence and import',async()=>
   constructor(tag='div'){this.tagName=tag;this.dataset={};this.style={};this.children=[];this.classList={toggle(){}};this.clientWidth=800;this.clientHeight=600;this.value='';}
   set innerHTML(s){this.html=s;scan(s);}get innerHTML(){return this.html||'';}
   append(e){this.children.push(e);}setAttribute(k,v){this[k]=v;}setPointerCapture(){}getScreenCTM(){return {inverse:()=>({})};}
+  addEventListener(type, listener){this["on"+type]=listener;}
   click(){if(this.disabled)return;if(this.tagName==='a')exported=this;return this.onclick?.({target:this});}
  }
  function scan(s){for(const m of s.matchAll(/<(\w+)\b([^>]*\bid="([^"]+)"[^>]*)>/g)){const e=new Element(m[1]);e.value=/value="([^"]*)"/.exec(m[2])?.[1]||'';elements.set(m[3],e);}}
  scan(await readFile(new URL('../orion-circuit-studio.html',import.meta.url),'utf8'));
- Object.assign(globalThis,{document:{getElementById:id=>elements.get(id),createElement:t=>new Element(t),querySelectorAll:()=>[]},window:{},localStorage:{setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(k)},DOMPoint:class{constructor(x,y){this.x=x;this.y=y;}matrixTransform(){return this;}}});
+ Object.assign(globalThis,{document:{getElementById:id=>elements.get(id),createElement:t=>new Element(t),querySelectorAll:()=>[]},window:{addEventListener(type,listener){this["on"+type]=listener;}},localStorage:{setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(k)},DOMPoint:class{constructor(x,y){this.x=x;this.y=y;}matrixTransform(){return this;}}});
  const $=id=>elements.get(id);await import('../js/studio-app.js');
  assert.match($('status').textContent,/solved/);assert.equal($('parts').children.length,6);
  $('blank').click();assert.match($('status').textContent,/Empty/);

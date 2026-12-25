@@ -1,0 +1,31 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Wiring bench · Orion Motor Control Lab</title>
+<link rel="stylesheet" href="css/styles.css"><link rel="stylesheet" href="css/wiring-bench.css">
+<header><svg width="34" height="34" viewBox="0 0 36 36" fill="none" stroke="#59ecc4" stroke-width="2"><circle cx="18" cy="18" r="11"/><ellipse cx="18" cy="18" rx="19" ry="6" transform="rotate(-35 18 18)"/><circle cx="30" cy="8" r="3" fill="#59ecc4"/></svg><strong>ORION</strong><span>Wiring bench</span><a class=push href="./orion-motor-lab.html">Motor Control Lab</a></header><nav class="workspace-nav" aria-label="Orion workspaces"><a href="./index.html">Station Power Grid</a><a href="./orion-ac-workbench.html">AC Workbench</a><a href="./orion-circuit-studio.html">Circuit Studio</a><a href="./orion-motor-lab.html">Motor Control Lab</a></nav>
+<main><div class="panel row tools"><small>Jumper</small><div id=type class=row></div><div class=row id=colors></div><button id=auto-wire-motors>Auto Wire Motors</button><button id=delete-wire class="push delete-wire" aria-pressed="false" aria-describedby="message">Delete wire</button><button id=undo>Undo</button><button id=clear>Clear all</button></div>
+<div id=scroll><div id=board><svg id=lines width=1160 height=574></svg></div></div>
+<div class="row panel log"><div id=message role=status></div><button id=cancel>Cancel</button></div>
+<section id="wiring-validation" class="panel log validation" aria-labelledby="validation-heading" data-state="incomplete">
+<div class="row"><h2 id="validation-heading">Wiring validation</h2><button id="validate-wiring" class="push">Validate Wiring</button></div>
+<p id="validation-reference"></p>
+<div role="status" aria-live="polite"><h3 id="validation-status">Reference configuration incomplete</h3><p id="validation-description"></p></div>
+<label id="validation-count" for="validation-progress">0/30 correct connections</label>
+<progress id="validation-progress" max="30" value="0" aria-labelledby="validation-count"></progress>
+<details id="validation-details"><summary>Validation details · expected versus actual motor connections</summary>
+<p id="validation-loaded-configuration"></p>
+<p>Exact terminal IDs are shown below. AO1, AO2, BO1 and BO2 use the letter O. POS is +; NEG is −. Either wire drawing direction is accepted. Empty connections show —. An unexpected component or terminal is shown as connected, without renaming it. Duplicate wires do not count as additional matches.</p>
+<div class="validation-table-scroll" role="region" aria-label="Motor connection validation details" tabindex="0"><table class="validation-details-table">
+<caption>Expected versus actual motor connections (stable IDs)</caption>
+<thead><tr><th scope="col">Motor ID</th><th scope="col">Motor terminal</th><th scope="col">Actual connected driver ID</th><th scope="col">Actual connected driver terminal</th><th scope="col">Expected driver ID</th><th scope="col">Expected driver terminal</th><th scope="col">Matches</th><th scope="col">Wire ID</th><th scope="col">Duplicate</th></tr></thead>
+<tbody id="validation-motor-details"></tbody>
+</table></div></details>
+<div id="validation-categories" class="validation-categories"></div>
+<details class="validation-missing"><summary>Missing connections (<span id="validation-missing-count">30</span>)</summary><ul id="validation-missing"></ul></details>
+<details class="validation-incorrect"><summary>Incorrect connections (<span id="validation-incorrect-count">0</span>)</summary><ul id="validation-incorrect"></ul></details>
+<p id="validation-warning" class="validation-warning"></p>
+<details><summary>Reference hardware mapping and assumptions</summary><ul id="validation-assumptions"></ul></details>
+</section>
+<div class="panel log"><div class=row><h2>Connections</h2><span id=count></span><button id=import>Import JSON</button><input hidden id=file type=file accept=".json,application/json"><button id=save class=push>Export JSON</button></div><div id=list></div>
+<details open><summary>Connector setup · large four-wheel car</summary><p>Arduino sockets take male ends. Gold posts take female ends. Mixed jumpers orient automatically. Each motor has two leads. Wire both to the same driver channel, such as AO1 and AO2. Pin groups are schematic. The 9 V distribution block has four sockets on each shared rail. All red sockets share +9 V and all blue sockets share the battery negative.</p>
+<div class=row><small>Driver headers</small><select id=drivers aria-label="Driver headers"><option value=m>Male posts</option><option value=f>Female sockets</option></select><small>Motor leads</small><select id=motors aria-label="Motor leads"><option value=m>Male posts</option><option value=f>Female sockets</option></select></div>
+<p>Changing a connector resets its affected wires. Undo restores them. This bench checks connector fit and matches the supplied wiring reference. It does not verify electrical safety or control the running simulation.</p></details></div></main>
+<script type="module" src="./js/wiring-bench/wiring-app.js"></script></html>
