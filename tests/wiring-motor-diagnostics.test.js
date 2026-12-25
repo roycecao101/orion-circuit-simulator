@@ -48,7 +48,7 @@ test('diagnostics show missing, wrong driver, reversed polarity, and exact zero/
     assert.equal(rows[2].actualDriverId, 'DRIVER2');
     assert.equal(rows[2].expectedDriverId, 'DRIVER1');
     assert.equal(rows[4].actualDriverTerminal, 'BO1');
-    assert.equal(rows[4].expectedDriverTerminal, 'AO2');
+    assert.equal(rows[4].expectedDriverTerminal, 'AO1');
     assert.equal(rows[5].actualDriverTerminal, 'B01');
     assert.equal(rows[6].actualDriverTerminal, 'A01');
     assert.equal(rows[7].actualDriverId, '—');

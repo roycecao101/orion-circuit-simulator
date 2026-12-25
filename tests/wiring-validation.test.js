@@ -28,11 +28,15 @@ test('reference matches every supplied header mapping and uses distinct physical
         'BATTERY + 2 -> DRIVER2 VM', 'BATTERY − 2 -> DRIVER2 GND 2',
         'MOTOR1 + -> DRIVER1 AO1', 'MOTOR1 − -> DRIVER1 AO2',
         'MOTOR2 + -> DRIVER1 BO1', 'MOTOR2 − -> DRIVER1 BO2',
-        'MOTOR3 + -> DRIVER2 AO2', 'MOTOR3 − -> DRIVER2 AO1',
-        'MOTOR4 + -> DRIVER2 BO2', 'MOTOR4 − -> DRIVER2 BO1'
+        'MOTOR3 + -> DRIVER2 AO1', 'MOTOR3 − -> DRIVER2 AO2',
+        'MOTOR4 + -> DRIVER2 BO1', 'MOTOR4 − -> DRIVER2 BO2'
     ]);
     const endpoints = reference.connections.flatMap(connection => [connection.source, connection.destination]);
     assert.equal(new Set(endpoints).size, 60, 'No physical socket is required twice');
+    assert.equal(reference.assumptions[0],
+        'Board 1 (Driver 1) connects to M1 (front left) and M2 (rear left); Board 2 (Driver 2) connects to M3 (front right) and M4 (rear right).');
+    assert.equal(reference.assumptions[1],
+        'Exact motor mapping (+ / −): M1 → DRIVER1 AO1 / AO2; M2 → DRIVER1 BO1 / BO2; M3 → DRIVER2 AO1 / AO2; M4 → DRIVER2 BO1 / BO2.');
 });
 
 test('empty wiring returns 0/30 with all category totals and missing connections', () => {
@@ -102,6 +106,46 @@ test('physical battery sockets and driver ground terminals are not interchangeab
     assert.equal(result.correctCount, 28);
     assert.equal(result.missingConnections.length, 2);
     assert.equal(result.incorrectConnections.length, 2);
+});
+
+for (const [motor, driver, channel] of [
+    ['MOTOR1', 'DRIVER1', 'A'], ['MOTOR2', 'DRIVER1', 'B'],
+    ['MOTOR3', 'DRIVER2', 'A'], ['MOTOR4', 'DRIVER2', 'B']
+]) {
+    test(`${motor} rejects reversed polarity, the wrong driver and the wrong channel in either drawing direction`, () => {
+        for (const [wrongDriver, positive, negative] of [
+            [driver, channel + 'O2', channel + 'O1'],
+            [driver === 'DRIVER1' ? 'DRIVER2' : 'DRIVER1', channel + 'O1', channel + 'O2'],
+            [driver, (channel === 'A' ? 'B' : 'A') + 'O1', (channel === 'A' ? 'B' : 'A') + 'O2']
+        ]) for (const reversed of [false, true]) {
+            const graph = new ConnectionGraph(hardware());
+            for (const [polarity, output] of [['POS', positive], ['NEG', negative]]) {
+                const endpoints = [motor + '.' + polarity, wrongDriver + '.' + output];
+                if (reversed) endpoints.reverse();
+                graph.add({ source: endpoints[0], destination: endpoints[1], jumperType: 'female-female', color: '#123456' });
+            }
+            const result = validateWiring(graph.connections(), reference);
+            assert.equal(result.isValid, false);
+            assert.equal(result.categoryProgress.motors.correctCount, 0);
+            assert.equal(result.incorrectConnections.length, 2);
+        }
+    });
+}
+
+test('the outdated right-side polarity fails while all 22 non-motor and four left motor connections still match', () => {
+    const input = wires();
+    const oldOutputs = {
+        'MOTOR3.POS': 'DRIVER2.AO2', 'MOTOR3.NEG': 'DRIVER2.AO1',
+        'MOTOR4.POS': 'DRIVER2.BO2', 'MOTOR4.NEG': 'DRIVER2.BO1'
+    };
+    for (const wire of input) wire.destination = oldOutputs[wire.source] || wire.destination;
+    const result = validateWiring(input, reference);
+    assert.equal(result.isValid, false);
+    assert.equal(result.correctCount, 26);
+    assert.equal(result.categoryProgress.motors.correctCount, 4);
+    assert.equal(result.incorrectConnections.length, 4);
+    assert.equal(result.missingConnections.length, 4);
+    for (const category of ['board1', 'board2', 'battery']) assert.equal(result.categoryProgress[category].isComplete, true);
 });
 
 test('all 30 reference connections retain existing connector fit rules for every connector setup', () => {

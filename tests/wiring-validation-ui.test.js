@@ -144,25 +144,6 @@ test('an empty M1 terminal starts reconnecting to Board 1 after deleting a wire'
     assert.deepEqual(JSON.parse(saved.get(STORAGE_KEY)), complete);
 });
 
-test('all four motors can be wired with the exact supplied mapping through the editor', () => {
-    const { $, pin, saved } = setup();
-    $('type').children[2].click();
-    for (const [motor, board, positive, negative] of [
-        ['M1', 'Driver 1', 'AO1', 'AO2'],
-        ['M2', 'Driver 1', 'BO1', 'BO2'],
-        ['M3', 'Driver 2', 'AO2', 'AO1'],
-        ['M4', 'Driver 2', 'BO2', 'BO1']
-    ]) {
-        pin(motor, '+').click();
-        pin(board, positive).click();
-        pin(motor, '−').click();
-        pin(board, negative).click();
-    }
-    assert.equal($('validation-count').textContent, '8/30 correct connections');
-    assert.equal($('validation-incorrect-count').textContent, 0);
-    assert.equal(JSON.parse(saved.get(STORAGE_KEY)).wires.length, 8);
-});
-
 test('panel follows editor creation, validation button, removal, undo, clear, restore, import and connector changes', async t => {
     t.mock.method(console, 'table', () => {});
     t.mock.method(console, 'info', () => {});
@@ -267,7 +248,7 @@ test('motor details follow displayed motor IDs and log the loaded reference only
     assert.ok(logged.every(row => row.Matches));
     assert.equal(logged[2]['Motor ID'], 'MOTOR2');
     assert.equal(logged[2]['Expected driver ID'], 'DRIVER1');
-    assert.equal(logged[4]['Expected driver terminal'], 'AO2');
+    assert.equal(logged[4]['Expected driver terminal'], 'AO1');
     const loaded = info.mock.calls[0].arguments[1];
     assert.equal(loaded.configurationId, reference.id);
     assert.match(loaded.configurationSource, /wiring-configurations\.js$/);
@@ -291,10 +272,50 @@ test('motor details follow displayed motor IDs and log the loaded reference only
 const expectedMotorPairs = [
     ['MOTOR1.POS', 'DRIVER1.AO1'], ['MOTOR1.NEG', 'DRIVER1.AO2'],
     ['MOTOR2.POS', 'DRIVER1.BO1'], ['MOTOR2.NEG', 'DRIVER1.BO2'],
-    ['MOTOR3.POS', 'DRIVER2.AO2'], ['MOTOR3.NEG', 'DRIVER2.AO1'],
-    ['MOTOR4.POS', 'DRIVER2.BO2'], ['MOTOR4.NEG', 'DRIVER2.BO1']
+    ['MOTOR3.POS', 'DRIVER2.AO1'], ['MOTOR3.NEG', 'DRIVER2.AO2'],
+    ['MOTOR4.POS', 'DRIVER2.BO1'], ['MOTOR4.NEG', 'DRIVER2.BO2']
 ];
 const hasMotor = wire => [wire.source, wire.destination].some(endpoint => endpoint.startsWith('MOTOR'));
+
+for (const [name, motorIds] of [
+    ['M1 alone', [1]], ['M2 alone', [2]], ['M3 alone', [3]], ['M4 alone', [4]],
+    ['both left motors', [1, 2]], ['both right motors', [3, 4]], ['all four motors', [1, 2, 3, 4]]
+]) for (const reversed of [false, true]) {
+    const expectedCount = motorIds.length * 2;
+    test(`${name} produces ${expectedCount}/8 through terminal clicks (${reversed ? 'driver' : 'motor'} first)`, () => {
+        const { $, pin, saved } = setup();
+        $('type').children[2].click();
+        const pairs = expectedMotorPairs.filter(([motor]) => motorIds.some(id => motor.startsWith(`MOTOR${id}.`)));
+        for (const [motor, driver] of pairs) {
+            const [motorId, polarity] = motor.split('.'), [driverId, output] = driver.split('.');
+            const endpoints = [pin(motorId.replace('MOTOR', 'M'), polarity === 'POS' ? '+' : '−'),
+                pin(driverId.replace('DRIVER', 'Driver '), output)];
+            if (reversed) endpoints.reverse();
+            endpoints.forEach(endpoint => endpoint.click());
+        }
+        assert.equal($('validation-categories').children[3].textContent, `Motor: ${expectedCount}/8`);
+        assert.equal($('validation-count').textContent, `${expectedCount}/30 correct connections`);
+        assert.equal($('validation-incorrect-count').textContent, 0);
+        const actual = JSON.parse(saved.get(STORAGE_KEY)).wires;
+        assert.deepEqual(actual.map(wire => reversed ? [wire.destination, wire.source] : [wire.source, wire.destination]), pairs);
+        assert.equal($('validation-motor-details').children.filter(row => row.children[6].textContent === 'Yes').length, expectedCount);
+        assert.doesNotThrow(() => new ConnectionGraph(hardware()).restore(actual));
+    });
+}
+
+test('manual motor wiring and Auto Wire Motors persist identical endpoint pairs', () => {
+    const { $, pin, saved } = setup();
+    $('type').children[2].click();
+    for (const [motor, driver] of expectedMotorPairs) {
+        const [motorId, polarity] = motor.split('.'), [driverId, output] = driver.split('.');
+        pin(motorId.replace('MOTOR', 'M'), polarity === 'POS' ? '+' : '−').click();
+        pin(driverId.replace('DRIVER', 'Driver '), output).click();
+    }
+    const manual = JSON.parse(saved.get(STORAGE_KEY));
+    $('auto-wire-motors').click();
+    assert.deepEqual(JSON.parse(saved.get(STORAGE_KEY)), manual);
+    assert.equal($('validation-categories').children[3].textContent, 'Motor: 8/8');
+});
 
 test('Auto Wire Motors creates eight rendered, persisted graph wires and reaches 30/30 with the other 22', () => {
     for (const drivers of ['m', 'f']) for (const motors of ['m', 'f']) {
@@ -379,14 +400,14 @@ test('an occupied output preserves all existing wiring and undo history instead 
     const initial = completeSave();
     initial.wires = initial.wires.filter(wire => !hasMotor(wire));
     const graph = new ConnectionGraph(hardware()).restore(initial.wires);
-    graph.add({ source: 'STM32.5V', destination: 'DRIVER2.BO1', jumperType: 'male-female', color: '#123456' });
+    graph.add({ source: 'STM32.5V', destination: 'DRIVER2.BO2', jumperType: 'male-female', color: '#123456' });
     graph.add({ source: 'DRIVER1.AO2', destination: 'MOTOR1.POS', jumperType: 'female-female', color: '#abcdef' });
     initial.wires = graph.connections();
     const { $, saved } = setup(JSON.stringify(initial));
     const pathsBefore = $('lines').innerHTML;
     assert.equal($('undo').disabled, true);
     $('auto-wire-motors').click(); // The conflict occurs on the eighth connection in the draft graph.
-    assert.match($('message').textContent, /Could not auto-wire motors: DRIVER2\.BO1 is occupied/);
+    assert.match($('message').textContent, /Could not auto-wire motors: DRIVER2\.BO2 is occupied/);
     assert.deepEqual(JSON.parse(saved.get(STORAGE_KEY)), initial);
     assert.equal($('lines').innerHTML, pathsBefore);
     assert.equal($('undo').disabled, true);

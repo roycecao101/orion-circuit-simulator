@@ -10,6 +10,25 @@ const endpointLabels = Object.fromEntries(hardware().flatMap(component =>
             'Board ' + component.id.slice(-1) : component.id.startsWith('MOTOR') ?
                 'M' + component.id.slice(-1) : 'Battery') + ' · ' + terminal.label])));
 
+// Fixed reference endpoints shared by validation and Auto Wire Motors.
+// Driver 1 controls the left motors; Driver 2 controls the right motors.
+const motorConnections = [
+    connection('left-a-positive', 'motors', 'MOTOR1.POS', 'DRIVER1.AO1'),
+    connection('left-a-negative', 'motors', 'MOTOR1.NEG', 'DRIVER1.AO2'),
+    connection('left-b-positive', 'motors', 'MOTOR2.POS', 'DRIVER1.BO1'),
+    connection('left-b-negative', 'motors', 'MOTOR2.NEG', 'DRIVER1.BO2'),
+    connection('right-a-positive', 'motors', 'MOTOR3.POS', 'DRIVER2.AO1'),
+    connection('right-a-negative', 'motors', 'MOTOR3.NEG', 'DRIVER2.AO2'),
+    connection('right-b-positive', 'motors', 'MOTOR4.POS', 'DRIVER2.BO1'),
+    connection('right-b-negative', 'motors', 'MOTOR4.NEG', 'DRIVER2.BO2')
+];
+// Format the displayed polarity assumption from those same fixed endpoints.
+const motorMappingSummary = motorConnections.filter(wire => wire.source.endsWith('.POS')).map(positive => {
+    const motorId = positive.source.split('.')[0];
+    const negative = motorConnections.find(wire => wire.source === motorId + '.NEG');
+    return motorId.replace('MOTOR', 'M') + ' → ' + positive.destination.replace('.', ' ') + ' / ' + negative.destination.split('.')[1];
+}).join('; ');
+
 export const FOUR_WHEEL_MICROMOUSE_V1 = {
     id: 'four-wheel-micromouse-v1',
     name: 'Four-Wheel Micromouse V1',
@@ -22,7 +41,7 @@ export const FOUR_WHEEL_MICROMOUSE_V1 = {
     endpointLabels,
     assumptions: [
         'Board 1 (Driver 1) connects to M1 (front left) and M2 (rear left); Board 2 (Driver 2) connects to M3 (front right) and M4 (rear right).',
-        'Exact motor mapping (+ / −): M1 → DRIVER1 AO1 / AO2; M2 → DRIVER1 BO1 / BO2; M3 → DRIVER2 AO2 / AO1; M4 → DRIVER2 BO2 / BO1.',
+        'Exact motor mapping (+ / −): ' + motorMappingSummary + '.',
         'Battery + 1 / − 1 represent front positive / negative; + 2 / − 2 represent back positive / negative. Other battery sockets are unused by this reference.',
         'STM32 GND 1 is Top GND; GND 2 is Bottom GND. Each driver uses GND 1 for STM32 ground and the separate GND 2 socket for battery ground.'
     ],
@@ -52,14 +71,7 @@ export const FOUR_WHEEL_MICROMOUSE_V1 = {
         connection('battery-front-negative', 'battery', 'BATTERY.NEG1', 'DRIVER1.GND2'),
         connection('battery-back-positive', 'battery', 'BATTERY.POS2', 'DRIVER2.VM'),
         connection('battery-back-negative', 'battery', 'BATTERY.NEG2', 'DRIVER2.GND2'),
-        connection('left-a-positive', 'motors', 'MOTOR1.POS', 'DRIVER1.AO1'),
-        connection('left-a-negative', 'motors', 'MOTOR1.NEG', 'DRIVER1.AO2'),
-        connection('left-b-positive', 'motors', 'MOTOR2.POS', 'DRIVER1.BO1'),
-        connection('left-b-negative', 'motors', 'MOTOR2.NEG', 'DRIVER1.BO2'),
-        connection('right-a-positive', 'motors', 'MOTOR3.POS', 'DRIVER2.AO2'),
-        connection('right-a-negative', 'motors', 'MOTOR3.NEG', 'DRIVER2.AO1'),
-        connection('right-b-positive', 'motors', 'MOTOR4.POS', 'DRIVER2.BO2'),
-        connection('right-b-negative', 'motors', 'MOTOR4.NEG', 'DRIVER2.BO1')
+        ...motorConnections
     ]
 };
 
