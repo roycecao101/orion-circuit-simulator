@@ -29,7 +29,7 @@ test('all motor stable IDs and O output names agree across hardware, labels, ref
     assert.deepEqual({ wires, reference }, before);
     assert.deepEqual(Object.keys(motorConsoleRows(details(wires))[0]), [
         'Motor ID', 'Motor terminal', 'Actual connected driver ID', 'Actual connected driver terminal',
-        'Expected driver ID', 'Expected driver terminal', 'Matches', 'Wire ID', 'Duplicate'
+        'Expected driver ID (either board)', 'Expected driver terminal (either polarity)', 'Matches', 'Wire ID', 'Duplicate'
     ]);
 });
 
@@ -46,16 +46,16 @@ test('diagnostics show missing, wrong driver, reversed polarity, and exact zero/
     assert.equal(rows[0].actualDriverId, '—');
     assert.equal(rows[0].matches, false);
     assert.equal(rows[2].actualDriverId, 'DRIVER2');
-    assert.equal(rows[2].expectedDriverId, 'DRIVER1');
+    assert.equal(rows[2].expectedDriverId, 'DRIVER1 or DRIVER2');
     assert.equal(rows[4].actualDriverTerminal, 'BO1');
-    assert.equal(rows[4].expectedDriverTerminal, 'AO1');
+    assert.equal(rows[4].expectedDriverTerminal, 'AO1 or AO2');
     assert.equal(rows[5].actualDriverTerminal, 'B01');
     assert.equal(rows[6].actualDriverTerminal, 'A01');
     assert.equal(rows[7].actualDriverId, '—');
     assert.equal(rows.find(row => row.motorTerminal === 'NEGATIVE').expectedDriverId, '—');
     assert.equal(rows.find(row => row.motorId === 'MOTOR9').matches, false);
-    assert.equal(rows.filter(row => row.matches).length, 2);
-    assert.equal(validateWiring(wires, reference).categoryProgress.motors.correctCount, 2);
+    assert.equal(rows.filter(row => row.matches).length, 0);
+    assert.equal(validateWiring(wires, reference).categoryProgress.motors.correctCount, 0);
 });
 
 test('distinct valid motor pairs are counted and only the extra duplicate is rejected', () => {
@@ -72,7 +72,7 @@ test('distinct valid motor pairs are counted and only the extra duplicate is rej
     assert.equal(noIds.filter(row => row.matches).length, 8);
     assert.equal(noIds.filter(row => row.duplicate).length, 1);
     const sameDirection = details([wires[0], { ...wires[0], id: undefined }].map(({ source, destination }) => ({ source, destination })));
-    assert.equal(sameDirection[0].matches, true);
+    assert.equal(sameDirection[0].matches, false, 'One lead cannot satisfy a whole motor');
     assert.equal(sameDirection[1].duplicate, true);
 });
 

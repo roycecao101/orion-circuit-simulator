@@ -58,7 +58,7 @@ export function createWiringValidationPanel({ $, configuration, getWires }) {
             $('validation-categories').append(item);
         }
 
-        const describe = connection => [connection.source, connection.destination]
+        const describe = connection => connection.message || [connection.source, connection.destination]
             .map(id => configuration.endpointLabels[id] || id).join(' ↔ ');
         function list(id, connections, prefix, empty) {
             $(id).replaceChildren();

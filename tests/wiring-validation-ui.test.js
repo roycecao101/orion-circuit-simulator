@@ -247,8 +247,8 @@ test('motor details follow displayed motor IDs and log the loaded reference only
     assert.equal(logged.length, 8);
     assert.ok(logged.every(row => row.Matches));
     assert.equal(logged[2]['Motor ID'], 'MOTOR2');
-    assert.equal(logged[2]['Expected driver ID'], 'DRIVER1');
-    assert.equal(logged[4]['Expected driver terminal'], 'AO1');
+    assert.equal(logged[2]['Expected driver ID (either board)'], 'DRIVER1 or DRIVER2');
+    assert.equal(logged[4]['Expected driver terminal (either polarity)'], 'AO1 or AO2');
     const loaded = info.mock.calls[0].arguments[1];
     assert.equal(loaded.configurationId, reference.id);
     assert.match(loaded.configurationSource, /wiring-configurations\.js$/);
@@ -381,7 +381,7 @@ test('generated wires can be deleted and manually reconnected with the automatic
     assert.equal($('validation-count').textContent, '8/30 correct connections');
     assert.equal($('validation-categories').children[3].textContent, 'Motor: 8/8');
     $('list').children[0].children.at(-1).click();
-    assert.equal($('validation-categories').children[3].textContent, 'Motor: 7/8');
+    assert.equal($('validation-categories').children[3].textContent, 'Motor: 6/8');
     pin('Driver 1', 'AO1').click();
     pin('M1', '+').click(); // Reverse drawing direction and leave the selected jumper unchanged.
     assert.equal($('count').textContent, 8);
@@ -394,6 +394,62 @@ test('generated wires can be deleted and manually reconnected with the automatic
     assert.equal($('count').textContent, 7);
     $('undo').click();
     assert.equal($('validation-categories').children[3].textContent, 'Motor: 8/8');
+});
+
+test('manual alternative motor assignments update on adding, deleting, reconnecting, undo and restore', () => {
+    const variants = [
+        output => output.replace(/O([12])$/, (_, n) => 'O' + (3 - Number(n))),
+        output => output.replace(/DRIVER([12])/, (_, n) => 'DRIVER' + (3 - Number(n))),
+        output => output.replace(/DRIVER([12])/, (_, n) => 'DRIVER' + (3 - Number(n)))
+            .replace(/O([12])$/, (_, n) => 'O' + (3 - Number(n)))
+    ];
+    const beforeReference = structuredClone(reference);
+    for (const variant of variants) {
+        const initial = completeSave();
+        initial.wires = initial.wires.filter(wire => !hasMotor(wire));
+        const { $, pin, saved } = setup(JSON.stringify(initial));
+        const pairs = expectedMotorPairs.map(([motor, driver]) => [motor, variant(driver)]);
+        const clickPair = ([motor, driver]) => {
+            const [motorId, polarity] = motor.split('.'), [driverId, output] = driver.split('.');
+            pin(driverId.replace('DRIVER', 'Driver '), output).click();
+            pin(motorId.replace('MOTOR', 'M'), polarity === 'POS' ? '+' : '−').click();
+        };
+        $('type').children[2].click();
+        assert.equal($('validation-count').textContent, '22/30 correct connections');
+        const expectedCells = () => $('validation-motor-details').children.map(row =>
+            [row.children[4].textContent, row.children[5].textContent]);
+        const allowedChoices = expectedMotorPairs.map(([, driver]) =>
+            ['DRIVER1 or DRIVER2', driver.includes('.AO') ? 'AO1 or AO2' : 'BO1 or BO2']);
+        assert.deepEqual(expectedCells(), allowedChoices, 'Allowed boards and outputs are visible before wiring');
+        for (let motor = 0; motor < 4; motor++) {
+            clickPair(pairs[2 * motor]);
+            assert.equal($('validation-count').textContent, `${22 + 2 * motor}/30 correct connections`);
+            clickPair(pairs[2 * motor + 1]);
+            assert.equal($('validation-count').textContent, `${24 + 2 * motor}/30 correct connections`);
+        }
+        assert.equal($('wiring-validation').dataset.state, 'complete');
+        assert.deepEqual(expectedCells(), allowedChoices, 'Alternative valid wiring retains the allowed choices');
+        assert.ok($('validation-motor-details').children.every(row => row.children[6].textContent === 'Yes'));
+        $('list').children[22].children.at(-1).click();
+        assert.equal($('validation-count').textContent, '28/30 correct connections');
+        assert.equal($('validation-categories').children[3].textContent, 'Motor: 6/8');
+        assert.deepEqual(expectedCells(), allowedChoices, 'Allowed choices remain visible for incomplete motors');
+        assert.equal($('validation-missing').children.length, 2);
+        assert.ok($('validation-missing').children.every(row => /M1.*unused driver channel/.test(row.textContent)));
+        assert.ok($('validation-missing').children.every(row => !row.textContent.includes('@unresolved')));
+        clickPair(pairs[0]);
+        assert.equal($('validation-count').textContent, '30/30 correct connections');
+        assert.equal($('wiring-validation').dataset.state, 'complete');
+        $('undo').click();
+        assert.equal($('validation-count').textContent, '28/30 correct connections');
+        $('undo').click();
+        assert.equal($('validation-count').textContent, '30/30 correct connections');
+        const restored = setup(saved.get(STORAGE_KEY));
+        assert.equal(restored.$('wiring-validation').dataset.state, 'complete');
+        restored.$('clear').click();
+        assert.equal(restored.$('validation-count').textContent, '0/30 correct connections');
+    }
+    assert.deepEqual(reference, beforeReference);
 });
 
 test('an occupied output preserves all existing wiring and undo history instead of partially auto-wiring', () => {

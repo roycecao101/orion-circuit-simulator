@@ -1,3 +1,5 @@
+import { resolveMotorConfiguration } from './wiring-motor-configuration.js';
+
 // Only stable source/destination IDs participate in reference matching.
 // Physical fit remains the responsibility of ConnectionGraph and the editor.
 function pairKey(source, destination) {
@@ -12,6 +14,7 @@ function pairKey(source, destination) {
  * contains each extra occurrence of any pair, including unexpected pairs.
  */
 export function validateWiring(wires, configuration) {
+    configuration = resolveMotorConfiguration(wires, configuration);
     const required = new Map();
     const categoryProgress = Object.fromEntries(configuration.categories.map(category =>
         [category.id, { label: category.label, totalRequired: 0, correctCount: 0, isComplete: false }]));

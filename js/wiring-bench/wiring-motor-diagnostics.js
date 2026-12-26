@@ -1,3 +1,5 @@
+import { resolveMotorConfiguration } from './wiring-motor-configuration.js';
+
 // Diagnostics retain exact IDs: aliases such as A01/AO1 must remain visible.
 export const MOTOR_DIAGNOSTICS_VERSION = 'motor-wiring-debug-v1';
 
@@ -6,19 +8,24 @@ export const motorDiagnosticColumns = {
     motorTerminal: 'Motor terminal',
     actualDriverId: 'Actual connected driver ID',
     actualDriverTerminal: 'Actual connected driver terminal',
-    expectedDriverId: 'Expected driver ID',
-    expectedDriverTerminal: 'Expected driver terminal',
+    expectedDriverId: 'Expected driver ID (either board)',
+    expectedDriverTerminal: 'Expected driver terminal (either polarity)',
     matches: 'Matches',
     wireId: 'Wire ID',
     duplicate: 'Duplicate'
 };
 
 export function motorConnectionDetails(wires, configuration, result) {
+    const resolved = resolveMotorConfiguration(wires, configuration);
     const isMotor = id => /^MOTOR[^.]*\./.test(id);
-    const expected = new Map();
-    for (const connection of configuration.connections) {
-        for (const [motor, other] of [[connection.source, connection.destination], [connection.destination, connection.source]]) {
-            if (isMotor(motor)) expected.set(motor, other);
+    const expected = new Map(), accepted = new Map();
+    // Keep every expected motor visible, including disconnected motors.
+    // Match status uses the dynamically resolved channel requirements.
+    for (const [connections, endpoints] of [[configuration.connections, expected], [resolved.connections, accepted]]) {
+        for (const connection of connections) {
+            for (const [motor, other] of [[connection.source, connection.destination], [connection.destination, connection.source]]) {
+                if (isMotor(motor)) endpoints.set(motor, connection.message ? '' : other);
+            }
         }
     }
     // Track occurrences of the validator's duplicate pairs, even without wire IDs.
@@ -37,7 +44,8 @@ export function motorConnectionDetails(wires, configuration, result) {
     const rows = [];
     for (const motor of new Set([...expected.keys(), ...actual.keys()])) {
         const [motorId, motorTerminal] = motor.split('.');
-        const [expectedDriverId, expectedDriverTerminal] = (expected.get(motor) || '').split('.');
+        const channelType = /^MOTOR[13]$/.test(motorId) ? 'A' : /^MOTOR[24]$/.test(motorId) ? 'B' : null;
+        const knownTerminal = expected.has(motor) && channelType && ['POS', 'NEG'].includes(motorTerminal);
         for (const entry of actual.get(motor) || [null]) {
             const [actualDriverId, actualDriverTerminal] = (entry?.other || '').split('.');
             const duplicate = entry?.duplicate || false;
@@ -45,9 +53,9 @@ export function motorConnectionDetails(wires, configuration, result) {
                 motorId, motorTerminal,
                 actualDriverId: actualDriverId || '—',
                 actualDriverTerminal: actualDriverTerminal || '—',
-                expectedDriverId: expectedDriverId || '—',
-                expectedDriverTerminal: expectedDriverTerminal || '—',
-                matches: !!entry && expected.has(motor) && entry.other === expected.get(motor) && !duplicate,
+                expectedDriverId: knownTerminal ? 'DRIVER1 or DRIVER2' : '—',
+                expectedDriverTerminal: knownTerminal ? `${channelType}O1 or ${channelType}O2` : '—',
+                matches: !!entry && accepted.has(motor) && entry.other === accepted.get(motor) && !duplicate,
                 wireId: entry?.wire.id || '—',
                 duplicate
             });

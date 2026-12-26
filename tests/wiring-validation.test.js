@@ -33,10 +33,7 @@ test('reference matches every supplied header mapping and uses distinct physical
     ]);
     const endpoints = reference.connections.flatMap(connection => [connection.source, connection.destination]);
     assert.equal(new Set(endpoints).size, 60, 'No physical socket is required twice');
-    assert.equal(reference.assumptions[0],
-        'Board 1 (Driver 1) connects to M1 (front left) and M2 (rear left); Board 2 (Driver 2) connects to M3 (front right) and M4 (rear right).');
-    assert.equal(reference.assumptions[1],
-        'Exact motor mapping (+ / −): M1 → DRIVER1 AO1 / AO2; M2 → DRIVER1 BO1 / BO2; M3 → DRIVER2 AO1 / AO2; M4 → DRIVER2 BO1 / BO2.');
+    assert.equal(reference.assumptions.length, 4);
 });
 
 test('empty wiring returns 0/30 with all category totals and missing connections', () => {
@@ -44,7 +41,9 @@ test('empty wiring returns 0/30 with all category totals and missing connections
     assert.equal(result.isValid, false);
     assert.equal(result.correctCount, 0);
     assert.equal(result.totalRequired, 30);
-    assert.deepEqual(result.missingConnections, reference.connections);
+    assert.deepEqual(result.missingConnections.slice(0, 22), reference.connections.slice(0, 22));
+    assert.ok(result.missingConnections.slice(22).every(connection =>
+        connection.destination.startsWith('@unresolved-motor:') && connection.message.includes('unused driver channel')));
     assert.deepEqual(Object.values(result.categoryProgress).map(progress => progress.totalRequired), [9, 9, 4, 8]);
     assert.ok(Object.values(result.categoryProgress).every(progress => progress.correctCount === 0 && !progress.isComplete));
     assert.deepEqual(result.incorrectConnections, []);
@@ -112,7 +111,7 @@ for (const [motor, driver, channel] of [
     ['MOTOR1', 'DRIVER1', 'A'], ['MOTOR2', 'DRIVER1', 'B'],
     ['MOTOR3', 'DRIVER2', 'A'], ['MOTOR4', 'DRIVER2', 'B']
 ]) {
-    test(`${motor} rejects reversed polarity, the wrong driver and the wrong channel in either drawing direction`, () => {
+    test(`${motor} accepts either board and polarity but rejects the wrong channel type in either drawing direction`, () => {
         for (const [wrongDriver, positive, negative] of [
             [driver, channel + 'O2', channel + 'O1'],
             [driver === 'DRIVER1' ? 'DRIVER2' : 'DRIVER1', channel + 'O1', channel + 'O2'],
@@ -125,14 +124,16 @@ for (const [motor, driver, channel] of [
                 graph.add({ source: endpoints[0], destination: endpoints[1], jumperType: 'female-female', color: '#123456' });
             }
             const result = validateWiring(graph.connections(), reference);
+            const valid = positive.startsWith(channel);
             assert.equal(result.isValid, false);
-            assert.equal(result.categoryProgress.motors.correctCount, 0);
-            assert.equal(result.incorrectConnections.length, 2);
+            assert.equal(result.correctCount, valid ? 2 : 0);
+            assert.equal(result.categoryProgress.motors.correctCount, valid ? 2 : 0);
+            assert.equal(result.incorrectConnections.length, valid ? 0 : 2);
         }
     });
 }
 
-test('the outdated right-side polarity fails while all 22 non-motor and four left motor connections still match', () => {
+test('reversed right-side polarity succeeds with the other reference connections', () => {
     const input = wires();
     const oldOutputs = {
         'MOTOR3.POS': 'DRIVER2.AO2', 'MOTOR3.NEG': 'DRIVER2.AO1',
@@ -140,11 +141,11 @@ test('the outdated right-side polarity fails while all 22 non-motor and four lef
     };
     for (const wire of input) wire.destination = oldOutputs[wire.source] || wire.destination;
     const result = validateWiring(input, reference);
-    assert.equal(result.isValid, false);
-    assert.equal(result.correctCount, 26);
-    assert.equal(result.categoryProgress.motors.correctCount, 4);
-    assert.equal(result.incorrectConnections.length, 4);
-    assert.equal(result.missingConnections.length, 4);
+    assert.equal(result.isValid, true);
+    assert.equal(result.correctCount, 30);
+    assert.equal(result.categoryProgress.motors.correctCount, 8);
+    assert.equal(result.incorrectConnections.length, 0);
+    assert.equal(result.missingConnections.length, 0);
     for (const category of ['board1', 'board2', 'battery']) assert.equal(result.categoryProgress[category].isComplete, true);
 });
 
